@@ -1,4 +1,4 @@
-package com.angelmansilla.order_events_platform;
+package com.angelmansilla.orderevents;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
