@@ -11,11 +11,15 @@ public class Order {
     private OrderStatus status;
     private final Instant createdAt;
 
-    public Order(UUID id, UUID customerId, Instant createdAt) {
+    public static Order create(UUID id, UUID customerId, Instant createdAt) {
+        return new Order(id, customerId, createdAt, OrderStatus.CREATED);
+    }
+
+    private Order(UUID id, UUID customerId, Instant createdAt, OrderStatus status) {
         this.id = Objects.requireNonNull(id, "id must not be null");
         this.customerId = Objects.requireNonNull(customerId, "customerId must not be null");
         this.createdAt = Objects.requireNonNull(createdAt, "createdAt must not be null");
-        this.status = OrderStatus.CREATED;
+        this.status = Objects.requireNonNull(status, "status must not be null");
     }
 
     public UUID id() {

@@ -9,6 +9,9 @@ import java.util.UUID;
 import com.angelmansilla.orderevents.order.domain.exception.OrderDomainException;
 
 class OrderTest {
+
+    private static final Instant CREATED_AT = Instant.parse("2026-05-03T10:00:00Z");
+
     @Test
     void shouldCreateOrderWithCreatedStatus() {
         Order order = newOrder();
@@ -65,10 +68,11 @@ class OrderTest {
     }
 
     private Order newOrder() {
-        return new Order(
+        return Order.create(
                 UUID.randomUUID(),
                 UUID.randomUUID(),
-                Instant.now()
+                CREATED_AT
         );
     }
+
 }
