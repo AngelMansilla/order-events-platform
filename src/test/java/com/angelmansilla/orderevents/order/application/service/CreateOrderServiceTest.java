@@ -1,5 +1,6 @@
 package com.angelmansilla.orderevents.order.application.service;
 
+import com.angelmansilla.orderevents.order.application.port.out.OrderRepositoryPort;
 import com.angelmansilla.orderevents.order.domain.model.Order;
 import com.angelmansilla.orderevents.order.domain.model.OrderStatus;
 import org.junit.jupiter.api.Test;
@@ -14,13 +15,17 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class CreateOrderServiceTest {
     private static final Instant NOW = Instant.parse("2026-05-03T10:00:00Z");
+
     private final Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
-    private final CreateOrderService createOrderService = new CreateOrderService(clock);
+    private final FakeOrderRepositoryPort orderRepositoryPort = new FakeOrderRepositoryPort();
+    private final CreateOrderService createOrderService = new CreateOrderService(clock, orderRepositoryPort);
 
     @Test
     void shouldCreateOrder() {
         UUID customerId = UUID.randomUUID();
+
         Order order = createOrderService.create(customerId);
+
         assertThat(order.id()).isNotNull();
         assertThat(order.customerId()).isEqualTo(customerId);
         assertThat(order.status()).isEqualTo(OrderStatus.CREATED);
@@ -28,9 +33,28 @@ class CreateOrderServiceTest {
     }
 
     @Test
+    void shouldSaveCreatedOrder() {
+        UUID customerId = UUID.randomUUID();
+
+        Order order = createOrderService.create(customerId);
+
+        assertThat(orderRepositoryPort.savedOrder).isSameAs(order);
+    }
+
+    @Test
     void shouldNotCreateOrderWithoutCustomerId() {
         assertThatThrownBy(() -> createOrderService.create(null))
                 .isInstanceOf(NullPointerException.class)
                 .hasMessage("customerId must not be null");
+    }
+
+    private static class FakeOrderRepositoryPort implements OrderRepositoryPort {
+        private Order savedOrder;
+
+        @Override
+        public Order save(Order order) {
+            this.savedOrder = order;
+            return order;
+        }
     }
 }
