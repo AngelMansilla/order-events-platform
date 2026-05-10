@@ -37,4 +37,31 @@ class JpaOrderRepositoryAdapterTest {
         assertThat(savedEntity).extracting("status").isEqualTo(OrderStatus.CREATED);
         assertThat(savedEntity).extracting("createdAt").isEqualTo(createdAt);
     }
+
+    @Test
+    void shouldFindOrderById() {
+        JpaOrderRepositoryAdapter adapter = new JpaOrderRepositoryAdapter(repository);
+
+        UUID orderId = UUID.randomUUID();
+        UUID customerId = UUID.randomUUID();
+        Instant createdAt = Instant.parse("2026-05-07T10:00:00Z");
+
+        Order order = Order.create(orderId, customerId, createdAt);
+        adapter.save(order);
+
+        assertThat(adapter.findById(orderId))
+                .hasValueSatisfying(foundOrder -> {
+                    assertThat(foundOrder.id()).isEqualTo(orderId);
+                    assertThat(foundOrder.customerId()).isEqualTo(customerId);
+                    assertThat(foundOrder.status()).isEqualTo(OrderStatus.CREATED);
+                    assertThat(foundOrder.createdAt()).isEqualTo(createdAt);
+                });
+    }
+
+    @Test
+    void shouldReturnEmptyWhenOrderDoesNotExist() {
+        JpaOrderRepositoryAdapter adapter = new JpaOrderRepositoryAdapter(repository);
+
+        assertThat(adapter.findById(UUID.randomUUID())).isEmpty();
+    }
 }

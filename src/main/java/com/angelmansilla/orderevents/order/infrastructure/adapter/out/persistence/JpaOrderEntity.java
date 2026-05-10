@@ -39,4 +39,13 @@ class JpaOrderEntity {
                 order.createdAt()
         );
     }
+
+    Order toDomain() {
+        return Order.rehydrate(
+                id,
+                customerId,
+                createdAt,
+                status
+        );
+    }
 }

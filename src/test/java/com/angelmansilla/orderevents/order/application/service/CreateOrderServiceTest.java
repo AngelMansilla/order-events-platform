@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -55,6 +56,11 @@ class CreateOrderServiceTest {
         public Order save(Order order) {
             this.savedOrder = order;
             return order;
+        }
+
+        @Override
+        public Optional<Order> findById(UUID id) {
+            return Optional.empty();
         }
     }
 }

@@ -3,6 +3,7 @@ package com.angelmansilla.orderevents.order.domain.model;
 import java.time.Instant;
 import java.util.Objects;
 import java.util.UUID;
+
 import com.angelmansilla.orderevents.order.domain.exception.OrderDomainException;
 
 public class Order {
@@ -13,6 +14,10 @@ public class Order {
 
     public static Order create(UUID id, UUID customerId, Instant createdAt) {
         return new Order(id, customerId, createdAt, OrderStatus.CREATED);
+    }
+
+    public static Order rehydrate(UUID id, UUID customerId, Instant createdAt, OrderStatus status) {
+        return new Order(id, customerId, createdAt, status);
     }
 
     private Order(UUID id, UUID customerId, Instant createdAt, OrderStatus status) {
