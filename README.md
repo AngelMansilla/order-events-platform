@@ -61,6 +61,15 @@ Run the application:
 ```bash
 ./mvnw spring-boot:run
 ```
+### API documentation
+Swagger UI is available at:
+```text
+http://localhost:8080/swagger-ui.html
+```
+OpenAPI JSON is available at:
+```text
+http://localhost:8080/v3/api-docs
+```
 ### Create an order
 ```bash
 curl -X POST http://localhost:8080/api/orders \
