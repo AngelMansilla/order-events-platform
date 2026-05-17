@@ -5,6 +5,9 @@ import com.angelmansilla.orderevents.order.domain.model.Order;
 import com.angelmansilla.orderevents.order.domain.model.OrderStatus;
 import org.junit.jupiter.api.Test;
 
+import com.angelmansilla.orderevents.order.application.event.OrderCreatedEvent;
+import com.angelmansilla.orderevents.order.application.port.out.OrderEventPublisherPort;
+
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -19,7 +22,8 @@ class CreateOrderServiceTest {
 
     private final Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
     private final FakeOrderRepositoryPort orderRepositoryPort = new FakeOrderRepositoryPort();
-    private final CreateOrderService createOrderService = new CreateOrderService(clock, orderRepositoryPort);
+    private final FakeOrderEventPublisherPort orderEventPublisherPort = new FakeOrderEventPublisherPort();
+    private final CreateOrderService createOrderService = new CreateOrderService(clock, orderRepositoryPort, orderEventPublisherPort);
 
     @Test
     void shouldCreateOrder() {
@@ -43,6 +47,17 @@ class CreateOrderServiceTest {
     }
 
     @Test
+    void shouldPublishOrderCreatedEvent() {
+        UUID customerId = UUID.randomUUID();
+        Order order = createOrderService.create(customerId);
+        assertThat(orderEventPublisherPort.publishedEvent).isNotNull();
+        assertThat(orderEventPublisherPort.publishedEvent.orderId()).isEqualTo(order.id());
+        assertThat(orderEventPublisherPort.publishedEvent.customerId()).isEqualTo(order.customerId());
+        assertThat(orderEventPublisherPort.publishedEvent.status()).isEqualTo(order.status());
+        assertThat(orderEventPublisherPort.publishedEvent.createdAt()).isEqualTo(order.createdAt());
+    }
+
+    @Test
     void shouldNotCreateOrderWithoutCustomerId() {
         assertThatThrownBy(() -> createOrderService.create(null))
                 .isInstanceOf(NullPointerException.class)
@@ -61,6 +76,15 @@ class CreateOrderServiceTest {
         @Override
         public Optional<Order> findById(UUID id) {
             return Optional.empty();
+        }
+    }
+
+    private static class FakeOrderEventPublisherPort implements OrderEventPublisherPort {
+        private OrderCreatedEvent publishedEvent;
+
+        @Override
+        public void publish(OrderCreatedEvent event) {
+            this.publishedEvent = event;
         }
     }
 }
