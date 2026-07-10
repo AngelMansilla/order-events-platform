@@ -1,12 +1,11 @@
 package com.angelmansilla.orderevents.order.application.service;
 
+import com.angelmansilla.orderevents.order.application.event.OrderCreatedEvent;
+import com.angelmansilla.orderevents.order.application.port.out.OrderOutboxPort;
 import com.angelmansilla.orderevents.order.application.port.out.OrderRepositoryPort;
 import com.angelmansilla.orderevents.order.domain.model.Order;
 import com.angelmansilla.orderevents.order.domain.model.OrderStatus;
 import org.junit.jupiter.api.Test;
-
-import com.angelmansilla.orderevents.order.application.event.OrderCreatedEvent;
-import com.angelmansilla.orderevents.order.application.port.out.OrderEventPublisherPort;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -22,8 +21,9 @@ class CreateOrderServiceTest {
 
     private final Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
     private final FakeOrderRepositoryPort orderRepositoryPort = new FakeOrderRepositoryPort();
-    private final FakeOrderEventPublisherPort orderEventPublisherPort = new FakeOrderEventPublisherPort();
-    private final CreateOrderService createOrderService = new CreateOrderService(clock, orderRepositoryPort, orderEventPublisherPort);
+    private final FakeOrderOutboxPort orderOutboxPort = new FakeOrderOutboxPort();
+    private final CreateOrderService createOrderService =
+            new CreateOrderService(clock, orderRepositoryPort, orderOutboxPort);
 
     @Test
     void shouldCreateOrder() {
@@ -47,14 +47,16 @@ class CreateOrderServiceTest {
     }
 
     @Test
-    void shouldPublishOrderCreatedEvent() {
+    void shouldSaveOrderCreatedEventInOutbox() {
         UUID customerId = UUID.randomUUID();
+
         Order order = createOrderService.create(customerId);
-        assertThat(orderEventPublisherPort.publishedEvent).isNotNull();
-        assertThat(orderEventPublisherPort.publishedEvent.orderId()).isEqualTo(order.id());
-        assertThat(orderEventPublisherPort.publishedEvent.customerId()).isEqualTo(order.customerId());
-        assertThat(orderEventPublisherPort.publishedEvent.status()).isEqualTo(order.status());
-        assertThat(orderEventPublisherPort.publishedEvent.createdAt()).isEqualTo(order.createdAt());
+
+        assertThat(orderOutboxPort.savedEvent).isNotNull();
+        assertThat(orderOutboxPort.savedEvent.orderId()).isEqualTo(order.id());
+        assertThat(orderOutboxPort.savedEvent.customerId()).isEqualTo(order.customerId());
+        assertThat(orderOutboxPort.savedEvent.status()).isEqualTo(order.status());
+        assertThat(orderOutboxPort.savedEvent.createdAt()).isEqualTo(order.createdAt());
     }
 
     @Test
@@ -79,12 +81,12 @@ class CreateOrderServiceTest {
         }
     }
 
-    private static class FakeOrderEventPublisherPort implements OrderEventPublisherPort {
-        private OrderCreatedEvent publishedEvent;
+    private static class FakeOrderOutboxPort implements OrderOutboxPort {
+        private OrderCreatedEvent savedEvent;
 
         @Override
-        public void publish(OrderCreatedEvent event) {
-            this.publishedEvent = event;
+        public void save(OrderCreatedEvent event) {
+            this.savedEvent = event;
         }
     }
 }

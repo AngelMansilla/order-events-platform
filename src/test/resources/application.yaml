@@ -1,0 +1,11 @@
+spring:
+  kafka:
+    consumer:
+      group-id: order-read-model-projector
+    listener:
+      auto-startup: false
+
+app:
+  kafka:
+    topics:
+      order-created: order-created

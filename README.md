@@ -2,12 +2,17 @@
 Backend project for practicing modern Java and Spring Boot development through an incremental order management system.
 The project is intentionally built step by step. Each feature is added in small, understandable changes instead of generating the whole application at once.
 ## Current Status
+
 The project currently supports:
+
 - Creating orders through a REST API.
 - Persisting orders using a JPA-backed repository adapter.
 - Querying orders by id.
-- Publishing `OrderCreatedEvent` messages to Kafka.
+- Storing `OrderCreatedEvent` records in a transactional outbox table as part of the same database transaction as order creation.
+- Publishing pending outbox events to Kafka through a scheduled publisher.
+- Consuming `OrderCreatedEvent` messages from Kafka and projecting them into a MongoDB read model.
 - Inspecting Kafka topics and messages locally with Kafka UI.
+
 ## Tech Stack
 Current stack:
 - Java 21
@@ -19,9 +24,11 @@ Current stack:
 - Spring Data JPA
 - H2 Database
 - Spring Kafka
+- Spring Data MongoDB
 - Docker Compose
 - Kafka
 - Kafka UI
+- MongoDB
 
 Planned additions include PostgreSQL, Flyway, security, caching, observability and CI/CD.
 ## Purpose
@@ -35,13 +42,43 @@ The project is intended to practice backend concepts commonly used in Java appli
 - Docker-based local development
 - Security
 - Event-driven communication
+
+## Architecture flow
+
+The main order creation flow is:
+
+```text
+POST /api/orders
+    ↓
+OrderController
+    ↓
+CreateOrderService
+    ↓
+JPA order repository
+    ↓
+outbox_events table
+    ↓
+scheduled OutboxEventPublisher
+    ↓
+Kafka topic: order-created
+    ↓
+MongoOrderReadModelProjectionAdapter
+    ↓
+MongoDB read model
+```
+
+The project uses the transactional outbox pattern to avoid losing domain events when the order is saved successfully but Kafka publishing fails.
+
+Instead of publishing directly to Kafka inside the request transaction, the application stores the event in the outbox_events table together with the order. A scheduled publisher later reads pending events, publishes them to Kafka, and marks them as published.
+
+
 ## Running locally
 Run tests:
 ```bash
 ./mvnw clean test
 ```
 ### Start local infrastructure
-Start Kafka and Kafka UI:
+Start Kafka, Kafka UI and MongoDB:
 ```bash
 docker compose up -d
 ```
@@ -76,7 +113,9 @@ curl -X POST http://localhost:8080/api/orders \
   -H "Content-Type: application/json" \
   -d '{"customerId":"11111111-1111-1111-1111-111111111111"}'
 ```
-This creates an order, persists it, and publishes an `OrderCreatedEvent` to the Kafka topic:
+This creates an order, persists it, stores an `OrderCreatedEvent` in the transactional outbox, and the scheduled publisher later sends the event to Kafka so it can be projected into MongoDB.
+
+The Kafka topic is:
 ```text
 order-created
 ```
